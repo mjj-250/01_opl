@@ -1,33 +1,187 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
+import {
+  Col,
+  Collapse,
+  DatePicker,
+  Form,
+  Input,
+  Modal,
+  Row,
+  Select,
+  TimePicker,
+  Typography,
+} from 'antd';
+import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import { useApp } from '../../app/AppContext';
 import { APP_TODAY } from '../../utils/format';
 import { moduleDefaults } from '../../utils/tasks';
-import { Button } from '../ui/Button';
-import { Modal } from '../ui/Modal';
+
+interface TaskFormValues {
+  name: string;
+  moduleId: string;
+  submoduleId?: string;
+  plannedDate: Dayjs;
+  plannedTime: Dayjs;
+  startAction?: string;
+  important: boolean;
+  urgent: boolean;
+}
 
 export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: string; onClose: () => void }) {
   const { modules, addTask } = useApp();
-  const [name, setName] = useState('');
-  const [moduleId, setModuleId] = useState('temporary');
-  const [submoduleId, setSubmoduleId] = useState('');
-  const [plannedDate, setPlannedDate] = useState(initialDate);
-  const [plannedTime, setPlannedTime] = useState('19:00');
-  const [startAction, setStartAction] = useState('');
-  const [important, setImportant] = useState(false);
-  const [urgent, setUrgent] = useState(initialDate === APP_TODAY);
+  const [form] = Form.useForm<TaskFormValues>();
   const [advancedTouched, setAdvancedTouched] = useState(false);
+  const moduleId = Form.useWatch('moduleId', form) ?? 'temporary';
   const selectedModule = modules.find(module => module.id === moduleId);
 
   const changeModule = (id: string) => {
     const defaults = moduleDefaults[id] ?? moduleDefaults.temporary;
-    setModuleId(id); setSubmoduleId(''); setStartAction(defaults.startAction); setImportant(defaults.important);
+    form.setFieldsValue({
+      submoduleId: undefined,
+      startAction: defaults.startAction,
+      important: defaults.important,
+    });
   };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) return;
-    addTask({ name: name.trim(), moduleId, submoduleId: submoduleId || undefined, startAction, plannedDate, plannedTime, important, urgent, manualLocked: advancedTouched });
+
+  const submit = (values: TaskFormValues) => {
+    addTask({
+      name: values.name.trim(),
+      moduleId: values.moduleId,
+      submoduleId: values.submoduleId || undefined,
+      startAction: values.startAction?.trim() ?? '',
+      plannedDate: values.plannedDate.format('YYYY-MM-DD'),
+      plannedTime: values.plannedTime.format('HH:mm'),
+      important: values.important,
+      urgent: values.urgent,
+      manualLocked: advancedTouched,
+    });
     onClose();
   };
-  return <Modal title="新增临时任务" eyebrow="QUICK CAPTURE" onClose={onClose}><form onSubmit={submit}><p className="form-intro">先记录最少信息，高级规划属性可按需调整。</p><label className="field"><span>任务名称 <b>必填</b></span><input autoFocus required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder="例如：整理桌面" /></label><div className="field-row"><label className="field"><span>所属模块</span><select value={moduleId} onChange={event => changeModule(event.target.value)}><option value="temporary">临时事务</option>{modules.map(module => <option key={module.id} value={module.id}>{module.name}</option>)}</select></label><label className="field"><span>子模块</span><select value={submoduleId} onChange={event => setSubmoduleId(event.target.value)} disabled={!selectedModule}><option value="">不指定</option>{selectedModule?.submodules.map(submodule => <option key={submodule.id} value={submodule.id}>{submodule.name}</option>)}</select></label></div><div className="field-row"><label className="field"><span>计划日期</span><input type="date" value={plannedDate} onChange={event => { setPlannedDate(event.target.value); if (!advancedTouched) setUrgent(event.target.value === APP_TODAY); }} /></label><label className="field"><span>计划时间</span><input type="time" value={plannedTime} onChange={event => setPlannedTime(event.target.value)} /></label></div><label className="field"><span>启动动作 <em>可留空</em></span><input value={startAction} onChange={event => setStartAction(event.target.value)} placeholder="例如：先走到书桌前" /></label><details className="advanced-fields"><summary>高级选项：重要与紧急程度</summary><div className="field-row"><label className="field"><span>重要程度</span><select value={String(important)} onChange={event => { setImportant(event.target.value === 'true'); setAdvancedTouched(true); }}><option value="true">重要</option><option value="false">不重要</option></select></label><label className="field"><span>紧急程度</span><select value={String(urgent)} onChange={event => { setUrgent(event.target.value === 'true'); setAdvancedTouched(true); }}><option value="true">紧急</option><option value="false">不紧急</option></select></label></div><p>只有实际修改高级属性才锁定象限。</p></details><div className="modal-actions"><Button type="button" variant="secondary" onClick={onClose}>取消</Button><Button type="submit">加入四象限</Button></div></form></Modal>;
+
+  return (
+    <Modal
+      open
+      title="新增临时任务"
+      okText="加入四象限"
+      cancelText="取消"
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      width={680}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary" className="form-intro">
+        先记录最少信息，高级规划属性可按需调整。
+      </Typography.Paragraph>
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={submit}
+        preserve={false}
+        initialValues={{
+          name: '',
+          moduleId: 'temporary',
+          submoduleId: undefined,
+          plannedDate: dayjs(initialDate),
+          plannedTime: dayjs().hour(19).minute(0).second(0).millisecond(0),
+          startAction: '',
+          important: false,
+          urgent: initialDate === APP_TODAY,
+        }}
+      >
+        <Form.Item
+          name="name"
+          label="任务名称"
+          rules={[{ required: true, whitespace: true, message: '请输入任务名称' }]}
+        >
+          <Input autoFocus maxLength={60} showCount placeholder="例如：整理桌面" />
+        </Form.Item>
+
+        <Row gutter={14}>
+          <Col xs={24} sm={12}>
+            <Form.Item name="moduleId" label="所属模块">
+              <Select
+                onChange={changeModule}
+                options={[
+                  { value: 'temporary', label: '临时事务' },
+                  ...modules.map(module => ({ value: module.id, label: module.name })),
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item name="submoduleId" label="子模块">
+              <Select
+                allowClear
+                placeholder="不指定"
+                disabled={!selectedModule}
+                options={selectedModule?.submodules.map(submodule => ({
+                  value: submodule.id,
+                  label: submodule.name,
+                })) ?? []}
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Row gutter={14}>
+          <Col xs={24} sm={12}>
+            <Form.Item name="plannedDate" label="计划日期" rules={[{ required: true }]}>
+              <DatePicker
+                style={{ width: '100%' }}
+                onChange={date => {
+                  if (!advancedTouched && date) {
+                    form.setFieldValue('urgent', date.format('YYYY-MM-DD') === APP_TODAY);
+                  }
+                }}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={12}>
+            <Form.Item name="plannedTime" label="计划时间" rules={[{ required: true }]}>
+              <TimePicker format="HH:mm" style={{ width: '100%' }} />
+            </Form.Item>
+          </Col>
+        </Row>
+
+        <Form.Item name="startAction" label="启动动作（可留空）">
+          <Input placeholder="例如：先走到书桌前" />
+        </Form.Item>
+
+        <Collapse
+          ghost
+          className="advanced-fields"
+          items={[{
+            key: 'advanced',
+            label: '高级选项：重要与紧急程度',
+            children: (
+              <>
+                <Row gutter={14}>
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="important" label="重要程度">
+                      <Select
+                        onChange={() => setAdvancedTouched(true)}
+                        options={[{ value: true, label: '重要' }, { value: false, label: '不重要' }]}
+                      />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} sm={12}>
+                    <Form.Item name="urgent" label="紧急程度">
+                      <Select
+                        onChange={() => setAdvancedTouched(true)}
+                        options={[{ value: true, label: '紧急' }, { value: false, label: '不紧急' }]}
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
+                <Typography.Paragraph type="secondary" className="field-help">
+                  只有实际修改高级属性才锁定象限。
+                </Typography.Paragraph>
+              </>
+            ),
+          }]}
+        />
+      </Form>
+    </Modal>
+  );
 }
