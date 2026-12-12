@@ -13,6 +13,7 @@ import { ModulesPage } from './pages/ModulesPage';
 import { GoalsPage } from './pages/GoalsPage';
 
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then(module => ({ default: module.CalendarPage })));
+const LifePage = lazy(() => import('./pages/LifePage').then(module => ({ default: module.LifePage })));
 import { RecordsPage } from './pages/RecordsPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { FinancePage } from './pages/FinancePage';
@@ -91,6 +92,7 @@ function AppRoutes() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<TodayPage />} />
+          <Route path="life" element={<LifePage />} />
           <Route path="modules" element={<ModulesPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="calendar" element={<CalendarPage />} />

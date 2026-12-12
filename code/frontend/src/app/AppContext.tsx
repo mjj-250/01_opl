@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { initialAccounts, initialDocuments, initialGoals, initialModules, initialRecords, initialTasks, initialTransactions } from '../data/mock';
 import type { Account, DailyRecord, DocumentItem, Goal, Module, NewTaskInput, QuadrantId, Task, ThemeName, Transaction } from '../types';
@@ -64,7 +64,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     addTask: input => {
       const task = createTask(input);
       setTasks(current => [...current, task]);
-      notify('任务已加入四象限');
+      notify('任务已创建，并同步到日历');
       return task;
     },
     moveTask: (id, quadrant) => {

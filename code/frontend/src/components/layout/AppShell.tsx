@@ -1,13 +1,16 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   AppstoreOutlined,
   BookOutlined,
   CalendarOutlined,
+  CoffeeOutlined,
   FileTextOutlined,
   HomeOutlined,
   KeyOutlined,
   MenuOutlined,
+  RobotOutlined,
   BgColorsOutlined,
   AimOutlined,
   WalletOutlined,
@@ -19,19 +22,36 @@ import type { ThemeName } from '../../types';
 
 const { Sider, Header, Content, Footer } = Layout;
 
-const navigation = [
-  { to: '/', label: '今天', icon: <HomeOutlined /> },
-  { to: '/modules', label: '模块规划', icon: <AppstoreOutlined /> },
-  { to: '/goals', label: '阶段目标', icon: <AimOutlined /> },
-  { to: '/calendar', label: '日历', icon: <CalendarOutlined /> },
-  { to: '/records', label: '每日记录', icon: <FileTextOutlined /> },
-  { to: '/documents', label: '文档库', icon: <BookOutlined /> },
-  { to: '/finance', label: '财务', icon: <WalletOutlined /> },
-  { to: '/credentials', label: '账密', icon: <KeyOutlined /> },
+interface NavigationEntry {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  to?: string;
+  children?: NavigationEntry[];
+}
+
+const navigation: NavigationEntry[] = [
+  { key: '/', to: '/', label: '今天', icon: <HomeOutlined /> },
+  {
+    key: 'assistants',
+    label: '助手',
+    icon: <RobotOutlined />,
+    children: [
+      { key: '/life', to: '/life', label: '生活助手', icon: <CoffeeOutlined /> },
+    ],
+  },
+  { key: '/modules', to: '/modules', label: '模块规划', icon: <AppstoreOutlined /> },
+  { key: '/goals', to: '/goals', label: '阶段目标', icon: <AimOutlined /> },
+  { key: '/calendar', to: '/calendar', label: '日历', icon: <CalendarOutlined /> },
+  { key: '/records', to: '/records', label: '每日记录', icon: <FileTextOutlined /> },
+  { key: '/documents', to: '/documents', label: '文档库', icon: <BookOutlined /> },
+  { key: '/finance', to: '/finance', label: '财务', icon: <WalletOutlined /> },
+  { key: '/credentials', to: '/credentials', label: '账密', icon: <KeyOutlined /> },
 ];
 
 const pageNames: Record<string, string> = {
   '/': '今天',
+  '/life': '生活助手',
   '/modules': '模块规划',
   '/goals': '阶段目标',
   '/calendar': '日历',
@@ -59,13 +79,20 @@ function Brand({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+function mapNavigation(entries: NavigationEntry[], onNavigate?: () => void): NonNullable<MenuProps['items']> {
+  return entries.map(entry => ({
+    key: entry.key,
+    icon: entry.icon,
+    label: entry.to
+      ? <NavLink to={entry.to} end={entry.to === '/'} onClick={onNavigate}>{entry.label}</NavLink>
+      : entry.label,
+    children: entry.children ? mapNavigation(entry.children, onNavigate) : undefined,
+  }));
+}
+
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
-  const items: MenuProps['items'] = navigation.map(item => ({
-    key: item.to,
-    icon: item.icon,
-    label: <NavLink to={item.to} end={item.to === '/'} onClick={onNavigate}>{item.label}</NavLink>,
-  }));
+  const items = mapNavigation(navigation, onNavigate);
 
   return (
     <div className="sidebar-content">
@@ -75,6 +102,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         className="main-nav"
         mode="inline"
         selectedKeys={[location.pathname]}
+        defaultOpenKeys={['assistants']}
         items={items}
       />
       <div className="sidebar-bottom">
@@ -122,7 +150,11 @@ export function AppShell() {
               onClick={() => setMobileOpen(true)}
               aria-label="打开导航"
             />
-            <Breadcrumb items={[{ title: '工作台' }, { title: currentPage }]} />
+            <Breadcrumb
+              items={location.pathname === '/life'
+                ? [{ title: '工作台' }, { title: '助手' }, { title: currentPage }]
+                : [{ title: '工作台' }, { title: currentPage }]}
+            />
           </Space>
           <Space size={7} className="theme-switcher">
             <BgColorsOutlined />

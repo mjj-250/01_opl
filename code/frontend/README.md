@@ -6,7 +6,7 @@
 
 - React 19 + TypeScript + Vite
 - Ant Design 6 + `@ant-design/icons`，中文语言包与三套主题令牌
-- React Router：8 个页面路由
+- React Router：9 个页面路由，含首个独立模块页“生活助手”（`/life`，位于“助手”二级菜单）
 - dnd-kit：四象限拖动
 - FullCalendar：日、周、月日历
 - Day.js：Ant Design 日期值与现有日期字符串转换
@@ -62,5 +62,6 @@ src/
 ## 数据与安全边界
 
 - 除主题外，刷新页面会恢复模拟数据，不能视为已持久化。
+- 生活页新增事项与全局日历共用 AppContext 任务数据，会立即出现在日历中；尚未接入独立 FastAPI 示例服务。
 - 账密模块仅为安全占位，不收集、保存或加密真实密码。
 - 不包含 AI、外部平台同步或真实账号系统。

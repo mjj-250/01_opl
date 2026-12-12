@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { FormEvent, ReactNode } from 'react';
 import {
   AppstoreOutlined,
@@ -29,6 +30,7 @@ export function ModulesPage() {
   const [newSubmodule, setNewSubmodule] = useState('');
   const [adding, setAdding] = useState(false);
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
+  const navigate = useNavigate();
   const selected = modules.find(module => module.id === selectedId)!;
   const selectedGoal = goals.find(goal => goal.moduleId === selectedId && goal.status === 'active');
   const moduleTasks = tasks.filter(task => task.moduleId === selectedId && task.status !== 'completed');
@@ -87,9 +89,16 @@ export function ModulesPage() {
               <h2>{selected.name}</h2>
               <Typography.Paragraph type="secondary">{selected.description}</Typography.Paragraph>
             </div>
-            <Button icon={<PlusOutlined />} onClick={() => setAdding(value => !value)}>
-              子模块
-            </Button>
+            <Space wrap>
+              {selectedId === 'life' && (
+                <Button icon={<HomeOutlined />} onClick={() => navigate('/life')}>
+                  打开生活助手
+                </Button>
+              )}
+              <Button icon={<PlusOutlined />} onClick={() => setAdding(value => !value)}>
+                子模块
+              </Button>
+            </Space>
           </header>
 
           {adding && (

@@ -28,11 +28,25 @@ interface TaskFormValues {
   urgent: boolean;
 }
 
-export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: string; onClose: () => void }) {
+interface TaskFormProps {
+  initialDate?: string;
+  initialModuleId?: string;
+  initialSubmoduleId?: string;
+  lockModule?: boolean;
+  onClose: () => void;
+}
+
+export function TaskForm({
+  initialDate = APP_TODAY,
+  initialModuleId = 'temporary',
+  initialSubmoduleId,
+  lockModule = false,
+  onClose,
+}: TaskFormProps) {
   const { modules, addTask } = useApp();
   const [form] = Form.useForm<TaskFormValues>();
   const [advancedTouched, setAdvancedTouched] = useState(false);
-  const moduleId = Form.useWatch('moduleId', form) ?? 'temporary';
+  const moduleId = Form.useWatch('moduleId', form) ?? initialModuleId;
   const selectedModule = modules.find(module => module.id === moduleId);
 
   const changeModule = (id: string) => {
@@ -62,8 +76,8 @@ export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: s
   return (
     <Modal
       open
-      title="新增临时任务"
-      okText="加入四象限"
+      title={lockModule ? '新增生活安排' : '新增临时任务'}
+      okText={lockModule ? '加入生活日历' : '加入四象限'}
       cancelText="取消"
       onCancel={onClose}
       onOk={() => form.submit()}
@@ -71,7 +85,7 @@ export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: s
       destroyOnHidden
     >
       <Typography.Paragraph type="secondary" className="form-intro">
-        先记录最少信息，高级规划属性可按需调整。
+        {lockModule ? '安排日期和时间后，事项会同步进入全局日历。' : '先记录最少信息，高级规划属性可按需调整。'}
       </Typography.Paragraph>
       <Form
         form={form}
@@ -80,8 +94,8 @@ export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: s
         preserve={false}
         initialValues={{
           name: '',
-          moduleId: 'temporary',
-          submoduleId: undefined,
+          moduleId: initialModuleId,
+          submoduleId: initialSubmoduleId,
           plannedDate: dayjs(initialDate),
           plannedTime: dayjs().hour(19).minute(0).second(0).millisecond(0),
           startAction: '',
@@ -101,6 +115,7 @@ export function TaskForm({ initialDate = APP_TODAY, onClose }: { initialDate?: s
           <Col xs={24} sm={12}>
             <Form.Item name="moduleId" label="所属模块">
               <Select
+                disabled={lockModule}
                 onChange={changeModule}
                 options={[
                   { value: 'temporary', label: '临时事务' },
